@@ -150,7 +150,7 @@ func (gen *CodeGenerator) GoSimpleType(v *SimpleType) {
 	if v.List {
 		if _, ok := gen.StructAST[v.Name]; !ok {
 			fieldType := genGoFieldType(getBasefromSimpleType(trimNSPrefix(v.Base), gen.ProtoTree))
-			if fieldType == "time.Time" {
+			if strings.Contains(fieldType, "time.Time") {
 				gen.ImportTime = true
 			}
 			content := fmt.Sprintf(" []%s\n", genGoFieldType(fieldType))
@@ -218,7 +218,7 @@ func (gen *CodeGenerator) GoComplexType(v *ComplexType) {
 		}
 		for _, attrGroup := range v.AttributeGroup {
 			fieldType := getBasefromSimpleType(trimNSPrefix(attrGroup.Ref), gen.ProtoTree)
-			if fieldType == "time.Time" {
+			if strings.Contains(fieldType, "time.Time") {
 				gen.ImportTime = true
 			}
 			content += fmt.Sprintf("\t%s\t%s\n", genGoFieldName(attrGroup.Name, false), genGoFieldType(fieldType))
@@ -234,7 +234,7 @@ func (gen *CodeGenerator) GoComplexType(v *ComplexType) {
 					optional = `,omitempty`
 				}
 			}
-			if fieldType == "time.Time" {
+			if strings.Contains(fieldType, "time.Time") {
 				gen.ImportTime = true
 			}
 			content += fmt.Sprintf("\t%sAttr\t%s\t`xml:\"%s,attr%s\"`\n", genGoFieldName(attribute.Name, false), fieldType, attribute.Name, optional)
@@ -259,7 +259,7 @@ func (gen *CodeGenerator) GoComplexType(v *ComplexType) {
 					fieldType = "*" + fieldType
 				}
 			}
-			if fieldType == "time.Time" {
+			if strings.Contains(fieldType, "time.Time") {
 				gen.ImportTime = true
 			}
 			content += fmt.Sprintf("\t%s\t%s\t`xml:\"%s%s\"`\n", genGoFieldName(element.Name, false), fieldType, element.Name, optional)
