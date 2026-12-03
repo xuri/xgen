@@ -20,7 +20,6 @@ import (
 	"sort"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 )
 
 var (
@@ -190,7 +189,7 @@ func MakeFirstUpperCase(s string) string {
 
 func ToTitle(val string) string {
 	var buf strings.Builder
-	buf.Grow(utf8.UTFMax * len(val))
+	buf.Grow(len(val))
 
 	for i, rune := range val {
 		if i == 0 {
