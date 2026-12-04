@@ -1,0 +1,9 @@
+<schema xmlns="http://www.w3.org/2001/XMLSchema">
+  <complexType name="Event">
+    <sequence>
+      <element name="start" type="time" minOccurs="0"/>
+      <element name="breaks" type="time" minOccurs="0" maxOccurs="unbounded"/>
+    </sequence>
+    <attribute name="end" type="time" use="optional"/>
+  </complexType>
+</schema>
