@@ -1,17 +1,15 @@
-// Copyright 2020 - 2025 The xgen Authors. All rights reserved. Use of this
+// Copyright 2020 - 2026 The xgen Authors. All rights reserved. Use of this
 // source code is governed by a BSD-style license that can be found in the
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
 
 import (
 	"fmt"
-	"io/ioutil"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -189,16 +187,18 @@ func MakeFirstUpperCase(s string) string {
 }
 
 func ToTitle(val string) string {
-	var buf strings.Builder
-	buf.Grow(utf8.UTFMax * len(val))
-
-	for i, rune := range val {
-		if i == 0 {
-			rune = unicode.ToUpper(rune)
-		}
-		buf.WriteRune(rune)
+	if val == "" {
+		return ""
 	}
-
+	r, size := utf8.DecodeRuneInString(val)
+	upper := unicode.ToUpper(r)
+	if upper == r {
+		return val
+	}
+	var buf strings.Builder
+	buf.Grow(utf8.RuneLen(upper) + len(val) - size)
+	buf.WriteRune(upper)
+	buf.WriteString(val[size:])
 	return buf.String()
 }
 
@@ -233,25 +233,6 @@ func isValidURL(toTest string) bool {
 	}
 
 	return true
-}
-
-func fetchSchema(URL string) ([]byte, error) {
-	var body []byte
-	var client http.Client
-	var err error
-	resp, err := client.Get(URL)
-	if err != nil {
-		return body, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusOK {
-		body, err = ioutil.ReadAll(resp.Body)
-		if err != nil {
-			return body, err
-		}
-	}
-	return body, err
 }
 
 func genFieldComment(name, doc, prefix string) string {

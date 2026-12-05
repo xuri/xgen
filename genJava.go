@@ -3,7 +3,7 @@
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
@@ -38,13 +38,15 @@ func (gen *CodeGenerator) GenJava() error {
 			continue
 		}
 		funcName := fmt.Sprintf("Java%s", reflect.TypeOf(ele).String()[6:])
-		callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
+		_ = callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
 	}
 	f, err := os.Create(gen.FileWithExtension(".java"))
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	packageName := gen.Package
 	if packageName == "" {
 		packageName = "schema"
@@ -59,7 +61,7 @@ import javax.xml.bind.annotation.XmlSchemaType;
 import javax.xml.bind.annotation.XmlType;
 import javax.xml.bind.annotation.XmlValue;`
 
-	f.Write(fmt.Appendf(nil, "%s\n\npackage %s;\n\n%s\n%s", copyright, packageName, importPackage, gen.Field))
+	_, err = f.Write(fmt.Appendf(nil, "%s\n\npackage %s;\n\n%s\n%s", copyright, packageName, importPackage, gen.Field))
 	return err
 }
 
@@ -72,7 +74,7 @@ func genJavaFieldName(name string, unique bool) (fieldName string) {
 		tmp += MakeFirstUpperCase(str)
 	}
 	fieldName = tmp
-	fieldName = strings.Replace(fieldName, "-", "", -1)
+	fieldName = strings.ReplaceAll(fieldName, "-", "")
 	if unique {
 		fieldNameCount[fieldName]++
 		if count := fieldNameCount[fieldName]; count != 1 {
@@ -90,7 +92,7 @@ func genJavaFieldType(name string) string {
 	for _, str := range strings.Split(name, ".") {
 		fieldType += MakeFirstUpperCase(str)
 	}
-	fieldType = MakeFirstUpperCase(strings.Replace(fieldType, "-", "", -1))
+	fieldType = MakeFirstUpperCase(strings.ReplaceAll(fieldType, "-", ""))
 	if fieldType != "" {
 		return fieldType
 	}

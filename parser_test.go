@@ -3,7 +3,7 @@
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
@@ -11,7 +11,6 @@ package xgen
 import (
 	"encoding/xml"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,10 +54,11 @@ func testParseForSource(t *testing.T, lang string, fileExt string, langDirName s
 		err := PrepareOutputDir(outputDir)
 		require.NoError(t, err)
 	} else {
-		tempDir, err := ioutil.TempDir(codeDir, "output-*")
+		tempDir, err := os.MkdirTemp(codeDir, "output-*")
 		require.NoError(t, err)
-		defer os.RemoveAll(tempDir)
-
+		defer func() {
+			_ = os.RemoveAll(tempDir)
+		}()
 		outputDir = tempDir
 	}
 
@@ -94,11 +94,11 @@ func testParseForSource(t *testing.T, lang string, fileExt string, langDirName s
 				generatedFileName := strings.TrimPrefix(file, inputDir) + "." + fileExt
 				actualFilename := filepath.Join(outputDir, generatedFileName)
 
-				actualGenerated, err := ioutil.ReadFile(actualFilename)
+				actualGenerated, err := os.ReadFile(actualFilename)
 				assert.NoError(t, err)
 
 				expectedFilename := filepath.Join(codeDir, generatedFileName)
-				expectedGenerated, err := ioutil.ReadFile(expectedFilename)
+				expectedGenerated, err := os.ReadFile(expectedFilename)
 				assert.NoError(t, err)
 
 				assert.Equal(t, string(expectedGenerated), string(actualGenerated), fmt.Sprintf("error in generated code for %s", file))
@@ -289,9 +289,11 @@ func TestHookSkipAndModify(t *testing.T) {
 	}
 
 	// Create temp directory for output
-	tempDir, err := ioutil.TempDir(filepath.Join(testFixtureDir, "go"), "hook-test-*")
+	tempDir, err := os.MkdirTemp(filepath.Join(testFixtureDir, "go"), "hook-test-*")
 	require.NoError(t, err)
-	defer os.RemoveAll(tempDir)
+	defer func() {
+		_ = os.RemoveAll(tempDir)
+	}()
 
 	// Run parser with hook
 	inputDir := filepath.Join(testFixtureDir, "xsd")
@@ -326,7 +328,7 @@ func TestHookSkipAndModify(t *testing.T) {
 
 	// Read generated file and verify modifications
 	generatedFile := filepath.Join(tempDir, "base64.xsd.go")
-	content, err := ioutil.ReadFile(generatedFile)
+	content, err := os.ReadFile(generatedFile)
 	require.NoError(t, err)
 
 	generatedCode := string(content)
@@ -384,9 +386,11 @@ func TestHookErrorHandling(t *testing.T) {
 	inputDir := filepath.Join(testFixtureDir, "xsd")
 	file := filepath.Join(inputDir, "base64.xsd")
 
-	tempDir, err := ioutil.TempDir(filepath.Join(testFixtureDir, "go"), "error-test-*")
+	tempDir, err := os.MkdirTemp(filepath.Join(testFixtureDir, "go"), "error-test-*")
 	require.NoError(t, err)
-	defer os.RemoveAll(tempDir)
+	defer func() {
+		_ = os.RemoveAll(tempDir)
+	}()
 
 	parser := NewParser(&Options{
 		FilePath:            file,
@@ -447,9 +451,11 @@ func TestHookOnCharDataError(t *testing.T) {
 	inputDir := filepath.Join(testFixtureDir, "xsd")
 	file := filepath.Join(inputDir, "base64.xsd")
 
-	tempDir, err := ioutil.TempDir(filepath.Join(testFixtureDir, "go"), "chardata-error-test-*")
+	tempDir, err := os.MkdirTemp(filepath.Join(testFixtureDir, "go"), "chardata-error-test-*")
 	require.NoError(t, err)
-	defer os.RemoveAll(tempDir)
+	defer func() {
+		_ = os.RemoveAll(tempDir)
+	}()
 
 	parser := NewParser(&Options{
 		FilePath:            file,
@@ -511,9 +517,11 @@ func TestHookOnCharDataSkip(t *testing.T) {
 	inputDir := filepath.Join(testFixtureDir, "xsd")
 	file := filepath.Join(inputDir, "base64.xsd")
 
-	tempDir, err := ioutil.TempDir(filepath.Join(testFixtureDir, "go"), "chardata-skip-test-*")
+	tempDir, err := os.MkdirTemp(filepath.Join(testFixtureDir, "go"), "chardata-skip-test-*")
 	require.NoError(t, err)
-	defer os.RemoveAll(tempDir)
+	defer func() {
+		_ = os.RemoveAll(tempDir)
+	}()
 
 	parser := NewParser(&Options{
 		FilePath:            file,
@@ -742,7 +750,7 @@ func TestOnAddContentHookIsNil(t *testing.T) {
 func TestSchemaLocationCannotEscapeFileDir(t *testing.T) {
 	root := t.TempDir()
 	schemaDir := filepath.Join(root, "schemas")
-	require.NoError(t, os.MkdirAll(schemaDir, 0755))
+	require.NoError(t, os.MkdirAll(schemaDir, 0o755))
 
 	mainXSD := filepath.Join(schemaDir, "main.xsd")
 	secretXSD := filepath.Join(root, "secret.xsd")
@@ -773,8 +781,8 @@ func TestSchemaLocationCannotEscapeFileDir(t *testing.T) {
 </xs:schema>
 `
 
-	require.NoError(t, os.WriteFile(mainXSD, []byte(mainContent), 0644))
-	require.NoError(t, os.WriteFile(secretXSD, []byte(secretContent), 0644))
+	require.NoError(t, os.WriteFile(mainXSD, []byte(mainContent), 0o644))
+	require.NoError(t, os.WriteFile(secretXSD, []byte(secretContent), 0o644))
 
 	parser := NewParser(&Options{
 		FilePath:            mainXSD,
@@ -801,7 +809,7 @@ func TestSchemaLocationCannotEscapeFileDir(t *testing.T) {
 func TestIncludeSchemaLocationCannotEscapeFileDir(t *testing.T) {
 	root := t.TempDir()
 	schemaDir := filepath.Join(root, "schemas")
-	require.NoError(t, os.MkdirAll(schemaDir, 0755))
+	require.NoError(t, os.MkdirAll(schemaDir, 0o755))
 
 	mainXSD := filepath.Join(schemaDir, "main.xsd")
 	secretXSD := filepath.Join(root, "secret.xsd")
@@ -831,8 +839,8 @@ func TestIncludeSchemaLocationCannotEscapeFileDir(t *testing.T) {
 </xs:schema>
 `
 
-	require.NoError(t, os.WriteFile(mainXSD, []byte(mainContent), 0644))
-	require.NoError(t, os.WriteFile(secretXSD, []byte(secretContent), 0644))
+	require.NoError(t, os.WriteFile(mainXSD, []byte(mainContent), 0o644))
+	require.NoError(t, os.WriteFile(secretXSD, []byte(secretContent), 0o644))
 
 	parser := NewParser(&Options{
 		FilePath:            mainXSD,
@@ -860,7 +868,7 @@ func TestIncludeSchemaLocationCannotEscapeFileDir(t *testing.T) {
 func TestIncludeSchemaLocationWithinFileDirIsFollowed(t *testing.T) {
 	root := t.TempDir()
 	schemaDir := filepath.Join(root, "schemas")
-	require.NoError(t, os.MkdirAll(schemaDir, 0755))
+	require.NoError(t, os.MkdirAll(schemaDir, 0o755))
 
 	mainXSD := filepath.Join(schemaDir, "main.xsd")
 	includedXSD := filepath.Join(schemaDir, "included.xsd")
@@ -894,8 +902,8 @@ func TestIncludeSchemaLocationWithinFileDirIsFollowed(t *testing.T) {
 </xs:schema>
 `
 
-	require.NoError(t, os.WriteFile(mainXSD, []byte(mainContent), 0644))
-	require.NoError(t, os.WriteFile(includedXSD, []byte(includedContent), 0644))
+	require.NoError(t, os.WriteFile(mainXSD, []byte(mainContent), 0o644))
+	require.NoError(t, os.WriteFile(includedXSD, []byte(includedContent), 0o644))
 
 	parser := NewParser(&Options{
 		FilePath:            mainXSD,
