@@ -3,7 +3,7 @@
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
@@ -102,19 +102,21 @@ func (gen *CodeGenerator) GenRust() error {
 			continue
 		}
 		funcName := fmt.Sprintf("Rust%s", reflect.TypeOf(ele).String()[6:])
-		callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
+		_ = callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
 	}
 	f, err := os.Create(gen.FileWithExtension(".rs"))
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	var extern = `use serde::Serialize;
+	defer func() {
+		_ = f.Close()
+	}()
+	extern := `use serde::Serialize;
 use serde::Deserialize;
 
 use serde_xml_rs::from_reader;`
 	source := fmt.Appendf(nil, "%s\n\n%s\n%s", copyright, extern, gen.Field)
-	f.Write(source)
+	_, err = f.Write(source)
 	return err
 }
 
@@ -128,7 +130,7 @@ func genRustFieldName(name string) (fieldName string) {
 		tmp += MakeFirstUpperCase(str)
 	}
 	fieldName = tmp
-	fieldName = ToSnakeCase(strings.Replace(fieldName, "-", "", -1))
+	fieldName = ToSnakeCase(strings.ReplaceAll(fieldName, "-", ""))
 	if _, ok := rustKeywords[fieldName]; ok {
 		fieldName += "_attr"
 	}

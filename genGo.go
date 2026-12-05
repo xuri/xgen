@@ -3,7 +3,7 @@
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
@@ -67,7 +67,7 @@ func (gen *CodeGenerator) GenGo() error {
 			continue
 		}
 
-		next := true
+		var next bool
 		protoName := reflect.TypeOf(ele).String()[6:]
 		if gen.Hook != nil {
 			next, err = gen.Hook.OnGenerate(gen, protoName, ele)
@@ -82,13 +82,15 @@ func (gen *CodeGenerator) GenGo() error {
 		}
 
 		funcName := fmt.Sprintf("Go%s", protoName)
-		callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
+		_ = callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
 	}
 	f, err := os.Create(gen.FileWithExtension(".go"))
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	var importPackage, packages string
 	if gen.ImportTime {
 		packages += "\t\"time\"\n"
@@ -105,10 +107,10 @@ func (gen *CodeGenerator) GenGo() error {
 	}
 	source, err := format.Source(fmt.Appendf(nil, "%s\n\npackage %s\n%s%s", copyright, packageName, importPackage, gen.Field))
 	if err != nil {
-		f.WriteString(fmt.Sprintf("package %s\n%s%s", packageName, importPackage, gen.Field))
+		_, _ = fmt.Fprintf(f, "package %s\n%s%s", packageName, importPackage, gen.Field)
 		return err
 	}
-	f.Write(source)
+	_, err = f.Write(source)
 	return err
 }
 

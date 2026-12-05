@@ -3,7 +3,7 @@
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
@@ -34,15 +34,17 @@ func (gen *CodeGenerator) GenTypeScript() error {
 			continue
 		}
 		funcName := fmt.Sprintf("TypeScript%s", reflect.TypeOf(ele).String()[6:])
-		callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
+		_ = callFuncByName(gen, funcName, []reflect.Value{reflect.ValueOf(ele)})
 	}
 	f, err := os.Create(gen.FileWithExtension(".ts"))
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+	}()
 	source := fmt.Appendf(nil, "%s\n%s", copyright, gen.Field)
-	f.Write(source)
+	_, err = f.Write(source)
 	return err
 }
 
@@ -55,7 +57,7 @@ func genTypeScriptFieldName(name string, unique bool) (fieldName string) {
 		tmp += MakeFirstUpperCase(str)
 	}
 	fieldName = tmp
-	fieldName = strings.Replace(fieldName, "-", "", -1)
+	fieldName = strings.ReplaceAll(fieldName, "-", "")
 	if unique {
 		fieldNameCount[fieldName]++
 		if count := fieldNameCount[fieldName]; count != 1 {
@@ -73,7 +75,7 @@ func genTypeScriptFieldType(name string, plural bool) (fieldType string) {
 	for _, str := range strings.Split(name, ".") {
 		fieldType += MakeFirstUpperCase(str)
 	}
-	fieldType = MakeFirstUpperCase(strings.Replace(fieldType, "-", "", -1))
+	fieldType = MakeFirstUpperCase(strings.ReplaceAll(fieldType, "-", ""))
 	if fieldType == "" || fieldType == "Any" {
 		fieldType = "any"
 	}
@@ -184,7 +186,6 @@ func (gen *CodeGenerator) TypeScriptComplexType(v *ComplexType) {
 		typeExtension := ""
 		if len(v.Base) > 0 && !isBuiltInTypeScriptType(v.Base) {
 			fieldType := genTypeScriptFieldType(getBasefromSimpleType(trimNSPrefix(v.Base), gen.ProtoTree), false)
-			content += fmt.Sprintf("\tValue: %s;\n", fieldType)
 			typeExtension = fmt.Sprintf(" extends %s ", fieldType)
 		}
 

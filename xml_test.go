@@ -2,7 +2,7 @@ package xgen
 
 import (
 	"encoding/xml"
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -33,7 +33,7 @@ func TestGeneratedGo(t *testing.T) {
 		t.Run(tc.xmlFileName, func(t *testing.T) {
 			fullPath := filepath.Join("xmlFixtures", tc.xmlFileName)
 
-			input, err := ioutil.ReadFile(fullPath)
+			input, err := os.ReadFile(fullPath)
 			require.NoError(t, err)
 
 			err = xml.Unmarshal(input, tc.receivingStruct)
@@ -53,19 +53,17 @@ func TestGeneratedGo(t *testing.T) {
 }
 
 func TestToTitle(t *testing.T) {
-	test := func(expected, actual string) {
-		assert.Equal(t, expected, ToTitle(actual))
+	for text, expected := range map[string]string{
+		"":           "",
+		"a":          "A",
+		"ab":         "Ab",
+		"a b":        "A b",
+		"ab cd":      "Ab cd",
+		"привет":     "Привет",
+		"привет мир": "Привет мир",
+	} {
+		assert.Equal(t, expected, ToTitle(text))
 	}
-
-	test("", "")
-	test("A", "a")
-	test("Ab", "ab")
-	test("A b", "a b")
-	test("Ab cd", "ab cd")
-
-	// Test Сyrillic (`привет мир` → `hello world`)
-	test("Привет", "привет")
-	test("Привет мир", "привет мир")
 }
 
 func TestCodeGeneratorFileWithExtension(t *testing.T) {

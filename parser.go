@@ -3,7 +3,7 @@
 // LICENSE file.
 //
 // Package xgen written in pure Go providing a set of functions that allow you
-// to parse XSD (XML schema files). This library needs Go version 1.25.0 or
+// to parse XSD (XML schema files). This library needs Go version 1.26.0 or
 // later.
 
 package xgen
@@ -78,7 +78,9 @@ func (opt *Options) Parse() (err error) {
 	if err != nil {
 		return
 	}
-	defer xmlFile.Close()
+	defer func() {
+		_ = xmlFile.Close()
+	}()
 	if !opt.Extract {
 		opt.ParseFileList[opt.FilePath] = true
 		opt.ParseFileMap[opt.FilePath] = opt.ProtoTree
@@ -107,7 +109,7 @@ func (opt *Options) Parse() (err error) {
 			break
 		}
 
-		next := true
+		var next bool
 		switch element := token.(type) {
 		case xml.StartElement:
 			if opt.Hook != nil {
