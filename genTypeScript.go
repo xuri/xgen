@@ -13,6 +13,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"unicode"
 )
 
 var typeScriptBuildInType = map[string]bool{
@@ -65,6 +66,30 @@ func genTypeScriptFieldName(name string, unique bool) (fieldName string) {
 		}
 	}
 	return
+}
+
+// genTypeScriptEnumMemberName replaces characters that are not valid in a
+// TypeScript identifier with an underscore, and prefixes the name with an
+// underscore when it would start with a digit.
+func genTypeScriptEnumMemberName(name string) string {
+	var sb strings.Builder
+	for i, r := range name {
+		switch {
+		case r == '_' || r == '$' || unicode.IsLetter(r):
+			sb.WriteRune(r)
+		case unicode.IsDigit(r):
+			if i == 0 {
+				sb.WriteByte('_')
+			}
+			sb.WriteRune(r)
+		default:
+			sb.WriteByte('_')
+		}
+	}
+	if sb.Len() == 0 {
+		return "_"
+	}
+	return sb.String()
 }
 
 func genTypeScriptFieldType(name string, plural bool) (fieldType string) {
@@ -123,7 +148,7 @@ func (gen *CodeGenerator) TypeScriptSimpleType(v *SimpleType) {
 		for _, enum := range v.Restriction.Enum {
 			switch baseType {
 			case "string":
-				content += fmt.Sprintf("\t%s = '%s',\n", enum, enum)
+				content += fmt.Sprintf("\t%s = '%s',\n", genTypeScriptEnumMemberName(enum), enum)
 			case "number":
 				content += fmt.Sprintf("\tEnum%s = %s,\n", enum, enum)
 			default:
